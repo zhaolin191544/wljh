@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>查询页</title>
+    <!-- <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script> -->
+    <script src="./js/vue.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #f5f5f5;
+            padding: 16px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .header {
+            margin-bottom: 20px;
+        }
+
+        .title {
+            margin-bottom: 15px;
+            height: 29px;
+            font-family: HarmonyOS Sans SC, HarmonyOS Sans SC;
+            font-weight: bold;
+            font-size: 24px;
+            line-height: 29px;
+            letter-spacing: 1px;
+            /* text-shadow: 1px 1px 3px rgba(89, 239, 252, 0.4); */
+            text-align: center;
+            font-style: normal;
+            text-transform: none;
+
+            color: transparent;
+            background: linear-gradient(to bottom, #1063CD, #56AAE9);
+            -webkit-background-clip: text;
+            background-clip: text;
+        }
+
+        .search-bar {
+            display: flex;
+            margin-bottom: 20px;
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1px solid #3B9AF8;
+        }
+
+        .search-input {
+            flex: 1;
+            padding: 13px 12px;
+            border: none;
+            font-size: 14px;
+        }
+
+        .search-input:focus {
+            outline: none;
+        }
+
+        .search-button {
+            padding: 12px 16px;
+            background: #1890ff;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        .search-button:focus {
+            outline: none;
+        }
+
+        .shipping-list {
+            margin-bottom: 40px;
+            max-height: 75vh;
+            overflow: auto;
+        }
+
+        .shipping-card {
+            background: white;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .card-head {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .card-head img {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 1px solid #eee;
+        }
+
+        .tracking-number {
+            margin-left: 4px;
+            font-weight: 400;
+            font-size: 11px;
+            color: #777777;
+        }
+
+        .route {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 10%;
+            margin-bottom: 8px;
+        }
+
+        .city {
+            width: 40%;
+            font-size: 16px;
+            color: #333;
+            text-align: center;
+        }
+
+        .city>div:nth-child(1) {
+            font-weight: 500;
+            font-size: 15px;
+            color: #404040;
+        }
+
+        .city>div:nth-child(2) {
+            font-weight: 400;
+            font-size: 10px;
+            color: #7B7B7B;
+        }
+
+        .arrow {
+            /* color: #999; */
+            width: 15%;
+        }
+
+        .timestamp {
+            font-weight: 400;
+            font-size: 11px;
+            color: #7B7B7B;
+        }
+
+        .no-record>p {
+            text-align: center;
+            font-weight: 400;
+            font-size: 14px;
+            color: #575757;
+            line-height: 20px;
+        }
+
+        .no-record>div {
+            margin: 30px 10%;
+        }
+
+        .no-record>div>p {
+            font-weight: 400;
+            font-size: 14px;
+            color: #575757;
+            line-height: 26px;
+        }
+
+        .foot {
+            position: fixed;
+            bottom: 20px;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            font-weight: 400;
+            font-size: 14px;
+            color: #7B7B7B;
+            line-height: 20px;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="app" class="container">
+        <div class="header">
+            <h1 class="title">飞毛腿平台</h1>
+            <div class="search-bar">
+                <input type="text" class="search-input" v-model="searchText" placeholder="请输入姓名/手机号">
+                <button class="search-button" @click="handleSearch">查询</button>
+            </div>
+        </div>
+
+        <div class="shipping-list" v-if="shippingRecords.length">
+            <div v-for="(record, index) in shippingRecords" :key="index" class="shipping-card">
+                <div class="card-head">
+                    <img :src="record.icon" :alt="record.courierCode">
+                    <div class="tracking-number">运单号：{{ record.logisticsNumber }}</div>
+                </div>
+                <div class="route">
+                    <div class="city">
+                        <div>{{ record.senderCity }}</div>
+                        <div>{{ record.senderName }}</div>
+                    </div>
+                    <!-- <div class="arrow">→</div> -->
+                    <img class="arrow" src="./imgs/arrow.png" alt="">
+                    <div class="city">
+                        <div>{{ record.receiverCity }}</div>
+                        <div>{{ record.receiverName }}</div>
+                    </div>
+                </div>
+                <div class="timestamp">寄件时间：{{ record.orderTime }}</div>
+            </div>
+        </div>
+
+        <div class="no-record" v-if="searched && !shippingRecords.length">
+            <p>抱歉，该客户暂无寄件记录</p>
+            <div>
+                <p>1、仅可查询由最近一个月寄出的快递</p>
+                <p>2、输入收件人号码，非寄件人</p>
+                <p>3、请输入完整的手机号码、固话或姓名</p>
+            </div>
+        </div>
+
+        <div class="foot">{{shippingRecords.length?'展示一个月内的快递':'仅可查询邮寄出的快递'}}</div>
+    </div>
+
+    <script>
+        const { createApp } = Vue
+
+        createApp({
+            data() {
+                return {
+                    searchText: '',
+                    searched: false,
+                    shippingRecords: [
+                        // {
+                        //     id: "1",
+                        //     courierCode: 'SF',
+                        //     logisticsNumber: "1123213",
+                        //     orderTime: "2024-11-26 18:09",
+                        //     receiverCity: "寄件城市",
+                        //     receiverName: "收件姓名",
+                        //     senderCity: "寄件城市",
+                        //     senderName: "姓名",
+                        // },
+                    ]
+                }
+            },
+            methods: {
+                async handleSearch() {
+                    if (!this.searchText) {
+                        alert('请输入关键字搜索')
+                        return
+                    }
+                    // const baseURL = 'http://192.168.10.120:8089'
+                    const baseURL = location.origin
+                    // 实现搜索逻辑
+                    console.log('Searching for:', this.searchText)
+                    const url = `${baseURL}/wljhjs/a/courier/order/accurateQuery?keyword=${this.searchText}`
+
+                    try {
+                        // 使用 fetch API 发起 GET 请求
+                        let response = await fetch(url, {
+                            method: 'GET', // 指定为 GET 请求
+                            headers: {
+                                'Content-Type': 'application/json' // 可选，根据需求设置请求头
+                                // 其他所需的请求头
+                            }
+                        });
+
+                        // 检查响应状态码是否正常（200-299）
+                        if (!response.ok) {
+                            throw new Error(`HTTP error! Status: ${response.status}`);
+                        }
+
+                        // 解析响应数据为 JSON 格式（或其他格式，根据需求）
+                        let data = await response.json();
+
+                        // 输出或处理数据
+                        console.log(data);
+                        this.shippingRecords = data.data || []
+                        this.shippingRecords.forEach(el => {
+                            el.icon = this.getIcon(el.courierCode)
+                        });
+                        this.searched = true
+
+                    } catch (error) {
+                        // 处理错误
+                        console.error('Error fetching data:', error);
+                    }
+                },
+                getIcon(name) {
+                    if (!name) return `/static/kuaidi/default.png`
+                    // if (name?.length) {
+                    // 	name = name.slice(0, 2)
+                    // }
+
+                    let icon
+                    switch (name) {
+                        case 'EMS':
+                            icon = 'ems'
+                            break;
+                        case 'YZ':
+                            icon = 'ems'
+                            break;
+                        case 'SF':
+                            icon = 'shunfeng'
+                            break;
+                        case 'JD':
+                            icon = 'jingdong'
+                            break;
+                        case 'BS':
+                            icon = 'baishi2'
+                            break;
+                        case 'DB':
+                            icon = 'debang'
+                            break;
+                        case 'ST':
+                            icon = 'shentong'
+                            break;
+                        case 'TT':
+                            icon = 'tiantian'
+                            break;
+                        case 'YT':
+                            icon = 'yuantong'
+                            break;
+                        case 'YD':
+                            icon = 'yunda'
+                            break;
+                        case 'ZT':
+                            icon = 'zhongtong'
+                            break;
+
+                        default:
+                            icon = 'default'
+                    }
+
+                    // return icon
+                    return `/static/kuaidi/${icon}.png`
+                }
+            },
+        }).mount('#app')
+    </script>
+</body>
+
+</html>
